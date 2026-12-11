@@ -14,6 +14,7 @@ Código y datos para replicar el proyecto final de Macroeconomía III (Maestría
 | `data/` | Series descargadas el 30/11/2026, usadas en el paper |
 | `output/` | Figuras, tablas en LaTeX y resultados de los tests |
 | `paper/` | Fuente LaTeX, bibliografía y PDF |
+| `substack/` | Las dos figuras del post de Substack |
 
 ## Replicación
 
@@ -22,6 +23,7 @@ Requiere R (≥ 4.0) con los paquetes `sandwich`, `lmtest`, `ggplot2` y `dplyr`,
 ```
 Rscript R/02_baseline.R   # componentes, regresiones principales y figuras 1 y 2
 Rscript R/03_robustez.R   # HP unilateral, raíz unitaria, cointegración y tablas LaTeX
+Rscript R/04_figuras_substack.R  # las dos figuras del post de Substack
 cd paper
 pdflatex paper && bibtex paper && pdflatex paper && pdflatex paper
 ```
