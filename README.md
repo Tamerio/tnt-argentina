@@ -1,4 +1,4 @@
-# Términos del intercambio, persistencia y tipo de cambio real en Argentina
+# Una cosecha para tu soledad: términos de intercambio y tipo de cambio real en Argentina
 
 Código y datos para replicar el proyecto final de Macroeconomía III (Maestría en Economía, Universidad del CEMA, diciembre de 2026).
 
