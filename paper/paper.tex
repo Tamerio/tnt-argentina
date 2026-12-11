@@ -1,0 +1,302 @@
+% paper.tex -- Proyecto final, Macroeconomía III (UCEMA MAE, 2026)
+% Compilar desde esta carpeta: pdflatex paper && bibtex paper && pdflatex paper && pdflatex paper
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla,es-noshorthands]{babel}
+\usepackage{csquotes}
+\usepackage{mathpazo}
+\usepackage{microtype}
+\usepackage[left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parindent}{0em}
+\setlength{\parskip}{0.5em}
+
+\usepackage{amsmath,amssymb,amsthm}
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposición}
+
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+\titlespacing*{\section}{0pt}{1.2em}{0.6em}
+
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{booktabs}
+\usepackage{threeparttable}
+
+\usepackage{xcolor}
+\usepackage{natbib}
+\bibliographystyle{apalike-es}
+\setcitestyle{aysep={,}}
+\setlength{\bibsep}{3pt}
+
+\usepackage[hidelinks]{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, citecolor=blue!60!black, urlcolor=blue!60!black,
+  pdftitle={Términos del intercambio, persistencia y tipo de cambio real en Argentina}, pdfauthor={Tomás Amerio}}
+\usepackage{xurl}
+\usepackage[spanish,capitalise,noabbrev]{cleveref}
+\crefname{table}{Tabla}{Tablas}
+\Crefname{table}{Tabla}{Tablas}
+
+\newcommand{\repo}{\url{https://github.com/Tamerio/tnt-argentina}}
+
+\title{\textbf{Términos del intercambio, persistencia y tipo de cambio real en Argentina}\thanks{Proyecto final de Macroeconomía III, Maestría en Economía, Universidad del CEMA, diciembre de 2026. \emph{Uso de inteligencia artificial:} usamos Claude (Anthropic), a través de Claude Code con el modelo Claude Opus 5.5, para buscar y descargar los datos, escribir y depurar el código en R y revisar la redacción del texto final. La pregunta, la especificación, la interpretación de los resultados y las conclusiones son de autoría propia. El código y los datos para replicar el trabajo están en \repo.}}
+\author{Tomás Amerio\\ \small Universidad del CEMA}
+\date{11 de diciembre de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Estudiamos si las mejoras persistentes de los términos del intercambio aprecian el tipo de cambio real argentino más que las transitorias. El modelo de transables y no transables con dotaciones predice que el tipo de cambio real sigue el valor permanente de los términos del intercambio: la elasticidad es cercana a cero para un shock transitorio y se aproxima a la participación de los no transables en el gasto cuando el shock es permanente. Contrastamos esta predicción con datos trimestrales del INDEC y del BCRA para 2003--2025, descomponiendo los términos del intercambio en un componente persistente y uno transitorio. El componente persistente aprecia el tipo de cambio real (una mejora del 10\% se asocia con una apreciación de entre 12\% y 14\%), mientras que el transitorio no tiene un efecto robusto. El signo coincide con el del modelo; la magnitud es aproximadamente el doble de la que sugiere una calibración ilustrativa. La relación desaparece durante la convertibilidad y es débil en diferencias, por lo que la evidencia es preliminar.
+
+\medskip
+\noindent\textbf{Palabras clave:} términos del intercambio, tipo de cambio real, persistencia de shocks, bienes no transables, Argentina.
+
+\noindent\textbf{Códigos JEL:} F31, F41, O54.
+\end{abstract}
+
+% =====================================================================
+\section{Introducción}
+\label{sec:intro}
+
+Estudiamos si las mejoras persistentes de los términos del intercambio aprecian el tipo de cambio real argentino más que las transitorias. Nos enfocamos en una predicción concreta del modelo de transables y no transables (en adelante, TNT) de \citet{sgu_woodford2022}: el tipo de cambio real no responde al nivel corriente de los precios de exportación, sino a su valor permanente, de modo que la persistencia esperada del shock determina el tamaño de la apreciación.
+
+Nuestra motivación es doble. Primero, Argentina exporta principalmente bienes primarios y sus términos del intercambio se mueven mucho y por períodos largos. Entre 2003 y 2012 subieron un 54\% y, en el mismo período, el índice de tipo de cambio real multilateral (ITCRM) del BCRA cayó un 31\%, es decir, el país se encareció frente a sus socios comerciales. Desde 2003, la correlación entre ambas series en niveles es de 0,73. Esta regularidad sugiere que los precios de exportación son un determinante del tipo de cambio real, pero no dice nada sobre qué tipo de shock lo mueve.
+
+Segundo, la teoría da una respuesta precisa a esa pregunta. En el modelo TNT, una mejora de los términos del intercambio aumenta la riqueza del país; como la oferta de no transables está fija, la mayor demanda eleva su precio relativo y el tipo de cambio real se aprecia. El tamaño del efecto riqueza depende de la persistencia del shock de una forma muy no lineal: con una tasa de interés del 1\% trimestral, un shock que se disipa a una tasa de 0,9 por trimestre mueve el tipo de cambio real menos de una décima parte de lo que lo mueve un shock permanente. Esta motivación nos lleva a preguntar si los datos argentinos distinguen entre shocks persistentes y transitorios en la forma en que lo predice el modelo. En este trabajo damos un primer paso, con una descomposición estadística de los términos del intercambio y regresiones por mínimos cuadrados ordinarios (MCO).
+
+\textbf{Marco teórico.} Derivamos una expresión cerrada para la elasticidad del tipo de cambio real a los términos del intercambio en función de la persistencia del shock, $\rho$. La elasticidad es $-(1-\gamma)\kappa\, r/(1+r-\rho)$, donde $1-\gamma$ es la participación de los no transables en el gasto y $\kappa$ es el cociente entre las exportaciones y el consumo de transables. La expresión anida los casos transitorio ($\rho=0$) y permanente ($\rho=1$) que suelen presentarse por separado, y lleva directamente a una regresión del tipo de cambio real sobre un componente persistente y uno transitorio de los términos del intercambio.
+
+\textbf{Resultados empíricos.} Con datos trimestrales para 2003--2025, el componente persistente tiene el signo predicho y es significativo en todas las especificaciones en niveles: el coeficiente se ubica entre $-1{,}2$ y $-1{,}4$, de modo que una mejora persistente del 10\% se asocia con una apreciación real de entre 12\% y 14\%. El componente transitorio no es distinto de cero con el filtro de Hodrick-Prescott (HP) y rechazamos la igualdad de ambos coeficientes con estadísticos $t$ de entre $-3{,}7$ y $-7{,}2$. El resultado se mantiene cuando el componente persistente se calcula solo con información pasada (filtro HP unilateral) y cuando controlamos por los períodos de cepo cambiario. La magnitud, en cambio, es aproximadamente el doble de la que sugiere el modelo con valores razonables de $1-\gamma$ y $\kappa$. La relación desaparece cuando la muestra incluye la convertibilidad, lo que es consistente con un tipo de cambio real determinado por el régimen nominal, y es débil cuando estimamos en diferencias.
+
+\textbf{Literatura relacionada.} Nuestro trabajo se relaciona con dos grupos de estudios. El primero documenta que los términos del intercambio explican parte de las fluctuaciones de las economías pequeñas y abiertas. \citet{mendoza1995} muestra que los shocks de términos del intercambio explican cerca de la mitad de la variabilidad del producto en un modelo calibrado, mientras que \citet{sgu2018}, con vectores autorregresivos estimados para 38 países pobres y emergentes, encuentran que explican en promedio alrededor del 10\% de los movimientos de la actividad, menos de lo que implican los modelos teóricos. El segundo grupo estudia las \emph{commodity currencies}. \citet{chen_rogoff2003} muestran que los precios de las materias primas tienen un efecto estable sobre el tipo de cambio real de Australia y Nueva Zelanda, y más débil en Canadá, y \citet{cashin_etal2004} encuentran una relación de largo plazo entre el tipo de cambio real y los precios de las exportaciones primarias en alrededor de un tercio de una muestra de 58 países, con una elasticidad mediana de largo plazo cercana a $0{,}4$. \citet{degregorio_wolf1994} estudian conjuntamente los términos del intercambio y la productividad como determinantes del tipo de cambio real.
+
+Nuestro trabajo se diferencia de estos estudios en dos aspectos. Primero, en lugar de estimar una única elasticidad de largo plazo, separamos el efecto de los movimientos persistentes del de los transitorios, que es la distinción propia del modelo TNT. Segundo, aplicamos esta distinción a Argentina, una economía cuyo tipo de cambio real estuvo sujeto a cambios de régimen frecuentes, lo que permite contrastar la predicción del modelo entre períodos de tipo de cambio fijo y flexible. La contribución es acotada: los resultados son preliminares y la descomposición entre componentes no implica una medida de las expectativas de los agentes.
+
+% =====================================================================
+\section{Marco teórico}
+\label{sec:modelo}
+
+Esta sección presenta el modelo TNT con dotaciones, siguiendo el capítulo 8 de \citet{sgu_woodford2022}, y deriva la elasticidad que contrastamos en los datos. La derivación completa está en el \cref{app:derivacion}.
+
+\textbf{Entorno.} Consideremos una economía pequeña y abierta que recibe en cada período una dotación fija de un bien exportable, $y^x$, y de un bien no transable, $y^n$. El exportable no se consume en el país: se vende al resto del mundo a cambio de un bien importable, que funciona como numerario. Denotamos por $tot_t$ los términos del intercambio (el precio del exportable en unidades del importable) y por $p^n_t$ el precio relativo del no transable. El hogar representativo maximiza
+\begin{equation}
+\sum_{t=0}^{\infty}\beta^t U(c_t),
+\label{eq:utilidad}
+\end{equation}
+donde $U$ es creciente y estrictamente cóncava, y el consumo compuesto es
+\begin{equation}
+c_t = (c^m_t)^{\gamma}(c^n_t)^{1-\gamma}, \qquad \gamma \in (0,1),
+\label{eq:agregador}
+\end{equation}
+y puede endeudarse o prestar a la tasa internacional $r$. Los términos del intercambio y $r$ son exógenos, y $d_t$ denota la deuda externa al inicio del período $t$.
+
+\textbf{Equilibrio.} Supongamos que $\beta(1+r)=1$. La condición de Euler implica entonces que el consumo de transables es constante, y la restricción intertemporal de recursos determina su nivel:
+\begin{equation}
+c^m = \frac{r}{1+r}\left[\sum_{j=0}^{\infty}\frac{tot_j\, y^x}{(1+r)^j} - d_0\right].
+\label{eq:anualidad}
+\end{equation}
+El consumo de transables es la anualidad del valor presente de los ingresos por exportaciones, neto de la deuda inicial. El mercado de no transables, en cambio, debe vaciarse internamente, por lo que $c^n_t = y^n$. Combinando esta condición con la de optimalidad entre ambos bienes se obtiene
+\begin{equation}
+p^n = \frac{1-\gamma}{\gamma}\,\frac{c^m}{y^n}.
+\label{eq:pn}
+\end{equation}
+El precio de los no transables es proporcional al consumo de transables. Con un índice de precios Cobb-Douglas y la ley de un solo precio para el importable, el tipo de cambio real cumple
+\begin{equation}
+\ln RER = \text{const} - (1-\gamma)\ln p^n,
+\label{eq:rer}
+\end{equation}
+donde un aumento de $RER$ es una depreciación real, la misma convención del ITCRM.
+
+\textbf{Persistencia y elasticidad.} Las ecuaciones \eqref{eq:anualidad} a \eqref{eq:rer} forman una cadena causal. Una mejora de los términos del intercambio aumenta el valor presente de las exportaciones. Este aumento eleva el consumo de transables en la medida de su anualidad. Como la oferta de no transables es fija, su precio relativo sube en la misma proporción. Por lo tanto, el tipo de cambio real se aprecia. Para un shock que se disipa geométricamente, la anualidad tiene una forma cerrada, de la que se desprende la Proposición~\ref{prop:elasticidad}.
+
+\begin{proposition}
+\label{prop:elasticidad}
+Supongamos que $\beta(1+r)=1$ y que, partiendo de $tot_j = \overline{tot}$, los términos del intercambio pasan inesperadamente a $tot_j = \overline{tot}\,(1+\varepsilon\rho^j)$ para todo $j\ge0$, con $0\le\rho\le1$. Entonces la elasticidad del tipo de cambio real a los términos del intercambio, evaluada en $\varepsilon=0$, es
+\begin{equation}
+\varepsilon_{RER,tot}(\rho) = -(1-\gamma)\,\kappa\,\frac{r}{1+r-\rho},
+\qquad \kappa \equiv \frac{\overline{tot}\,y^x}{\bar c^m} .
+\label{eq:elasticidad}
+\end{equation}
+\end{proposition}
+\noindent\emph{Demostración.} Ver el \cref{app:derivacion}.
+
+El término $r/(1+r-\rho)$ es la fracción del shock que se incorpora a la riqueza permanente, y $\kappa$ vale 1 si el país no tiene deuda y es mayor que 1 si es deudor. La elasticidad es muy convexa en $\rho$. Con $\gamma=0{,}5$, $r=1\%$ trimestral y $\kappa=1$, vale $-0{,}005$ para un shock que dura un trimestre, $-0{,}046$ para $\rho=0{,}9$ y $-0{,}5$ para un shock permanente (la \cref{tab:elasticidad} del apéndice presenta la tabla completa). La razón es que el hogar ahorra casi todo el ingreso extraordinario de un shock transitorio, reduciendo su deuda, y solo una pequeña fracción se traduce en mayor demanda de no transables. Además, como $c^m$ es constante desde el momento del shock, el tipo de cambio real salta una única vez y permanece en su nuevo nivel aunque los términos del intercambio vuelvan a $\overline{tot}$.
+
+Supongamos que $\ln tot_t = \tau_t + x_t$, donde $\tau_t$ es un componente persistente ($\rho\approx1$) y $x_t$ uno transitorio ($\rho$ bajo). La ecuación \eqref{eq:elasticidad} sugiere que el tipo de cambio real debería cargar casi exclusivamente sobre $\tau_t$, con un coeficiente cercano a $-(1-\gamma)\kappa$, y casi nada sobre $x_t$. El \cref{sec:estrategia} cuantifica esta predicción.
+
+% =====================================================================
+\section{Datos}
+\label{sec:datos}
+
+Usamos dos series, ambas descargadas el 30 de noviembre de 2026 de la API de Series de Tiempo de Argentina (\url{https://apis.datos.gob.ar/series/}), que publica datos oficiales con un identificador estable para cada serie. La primera es el índice de términos del intercambio del INDEC (base 2004 = 100), trimestral desde 1990 (identificador \texttt{82.2\_ITI\_2004\_T\_27}). La segunda es el ITCRM del BCRA (base 17 de diciembre de 2015 = 100), diario desde 1997 (identificador \texttt{116.4\_TCRZE\_2015\_D\_36\_4}), que la propia API promedia por trimestre. Un aumento del ITCRM es una depreciación real. La muestra principal va del primer trimestre de 2003 al cuarto de 2025 (92 observaciones). Empieza en 2003 para excluir la convertibilidad y la salida de 2002, períodos en los que el tipo de cambio real estuvo determinado por el régimen cambiario. El \cref{app:datos} describe la replicación.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{../output/fig1_tot_rer.png}
+\caption{Términos del intercambio y apreciación real, 1997--2025.}
+\label{fig:tot}
+\begin{minipage}{0.92\textwidth}\footnotesize
+\emph{Nota:} índice de términos del intercambio del INDEC e inversa del ITCRM del BCRA, promedios trimestrales, ambos con promedio de 2004 igual a 100. Un aumento de la serie azul es una apreciación real. Las áreas sombreadas marcan la convertibilidad y los dos períodos de cepo cambiario.
+\end{minipage}
+\end{figure}
+
+La \cref{fig:tot} presenta ambas series, con la inversa del ITCRM para que un aumento signifique que Argentina se encarece. Se observan dos regularidades. Desde 2003 las dos series se mueven juntas, en particular durante el auge de los precios de exportación de 2003 a 2012. Durante la convertibilidad (1997--2001), en cambio, el tipo de cambio real se mantuvo alto mientras los términos del intercambio caían, y la correlación entre ambas series es de $-0{,}44$. Corresponde notar también que, después de 2012, el tipo de cambio real fluctúa mucho más que los términos del intercambio, lo que indica que la política cambiaria y los episodios de cepo explican una parte importante de su variabilidad.
+
+% =====================================================================
+\section{Estrategia empírica}
+\label{sec:estrategia}
+
+La persistencia que importa en el modelo es la que esperan los agentes, que no es observable. La aproximamos descomponiendo el logaritmo de los términos del intercambio en un componente persistente, $\tau_t$, y uno transitorio, $x_t = \ln tot_t - \tau_t$. Estimamos por MCO
+\begin{equation}
+\ln ITCRM_t = \alpha + \beta_P\,\tau_t + \beta_T\,x_t + \delta\, cepo_t + u_t,
+\label{eq:regresion}
+\end{equation}
+donde $cepo_t$ es una variable binaria igual a 1 en los trimestres con controles cambiarios\footnote{Codificación propia: del cuarto trimestre de 2011 al cuarto de 2015 y del cuarto trimestre de 2019 al primero de 2025.} y $u_t$ es el término de error. A la luz de \eqref{eq:elasticidad}, el modelo predice $\beta_P \approx -(1-\gamma)\kappa < 0$ y $\beta_T \approx 0$. Contrastamos la hipótesis $\beta_P=\beta_T$ con un test de Wald.
+
+Usamos tres descomposiciones. La principal es el filtro de \citet{hodrick_prescott1997} con $\lambda=1600$, el valor habitual para datos trimestrales \citep{ravn_uhlig2002}. Como el filtro HP es bilateral, el componente persistente en cada trimestre usa información posterior, que los agentes no tenían. Por eso usamos dos alternativas que solo usan información pasada: una media móvil de los últimos 12 trimestres y un filtro HP unilateral, que en cada trimestre filtra la serie disponible hasta ese momento (desde 1990) y conserva el último valor. Los residuos de una regresión en niveles con datos trimestrales están autocorrelacionados, por lo que usamos errores estándar de \citet{newey_west1987} con 8 rezagos.
+
+% =====================================================================
+\section{Resultados}
+\label{sec:resultados}
+
+\subsection{Resultados principales}
+
+La \cref{tab:principal} presenta las estimaciones de \eqref{eq:regresion}. En las cuatro especificaciones, el componente persistente tiene el signo predicho y es significativo al 1\%. Con el filtro HP, $\hat\beta_P = -1{,}41$: un aumento del 1\% en el componente persistente de los términos del intercambio se asocia con una caída del 1,41\% del ITCRM, es decir, con una apreciación real. El componente transitorio, en cambio, tiene un coeficiente de 0,13 que no es distinto de cero, y rechazamos $\beta_P=\beta_T$ con un estadístico $t$ de $-3{,}7$.
+
+\begin{table}[H]
+\centering
+\begin{threeparttable}
+\caption{Términos del intercambio y tipo de cambio real, 2003--2025.}
+\label{tab:principal}
+\small
+\input{../output/tab_principal.tex}
+\begin{tablenotes}\footnotesize
+\item \emph{Nota:} la variable explicada es el logaritmo del ITCRM (un aumento es una depreciación real). Las columnas indican la descomposición de $\ln tot_t$ usada para obtener $\tau_t$ y $x_t$; la columna (4) agrega la variable binaria de cepo. Todas las regresiones incluyen una constante. Errores estándar de Newey-West con 8 rezagos entre paréntesis. $^{***}$, $^{**}$ y $^{*}$ indican significatividad al 1\%, 5\% y 10\%.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+El resultado no depende de que el filtro use información futura. Con el HP unilateral (columna 3), $\hat\beta_P = -1{,}24$ y $\hat\beta_T = 0{,}37$, no significativo, y con la media móvil (columna 2), $\hat\beta_P = -1{,}22$. Con la media móvil el componente transitorio es positivo y significativo ($\hat\beta_T = 0{,}55$), lo que indica que la separación entre componentes depende del filtro: una media móvil de 12 trimestres incorpora con rezago los cambios persistentes, por lo que su componente transitorio no es comparable con el de los filtros HP. Agregar la variable de cepo (columna 4) reduce levemente el coeficiente del componente persistente, a $-1{,}27$, y el coeficiente del cepo no es significativo.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{../output/fig2_coeficientes.png}
+\caption{Coeficientes estimados y rango ilustrativo del modelo TNT.}
+\label{fig:coef}
+\begin{minipage}{0.78\textwidth}\footnotesize
+\emph{Nota:} coeficientes de las columnas (1) y (2) de la \cref{tab:principal}, con intervalos de confianza del 95\%. La banda amarilla es el rango de $-(1-\gamma)\kappa$ con $1-\gamma$ entre 0,5 y 0,6 y $\kappa$ entre 1 y 1,25 para el componente persistente, y un rango cercano a cero para el transitorio. No es una calibración.
+\end{minipage}
+\end{figure}
+
+\subsection{Magnitud}
+
+La \cref{fig:coef} compara los coeficientes estimados con un rango ilustrativo de la predicción del modelo. Con una participación de los no transables en el gasto de entre 0,5 y 0,6 y un valor de $\kappa$ de entre 1 y 1,25, el modelo implica $\beta_P$ entre $-0{,}5$ y $-0{,}75$. Las estimaciones, de entre $-1{,}2$ y $-1{,}4$, duplican aproximadamente ese rango, y los intervalos de confianza no se superponen con él. Para reconciliar ambos números dentro del modelo haría falta un $\kappa$ cercano a 2,5, lo que requiere que más de la mitad de los ingresos por exportaciones se destine a pagar intereses de la deuda externa, un valor alejado de los datos argentinos.
+
+Notemos que el modelo de dotación omite dos canales que podrían amplificar la respuesta. Primero, no tiene producción, por lo que todo el ajuste se hace por precios. Segundo, no tiene gasto público: si los auges de los precios de exportación financian mayor gasto en no transables, la demanda de no transables sube más de lo que implica \eqref{eq:anualidad}. Una tercera posibilidad es estadística. El componente persistente puede estar correlacionado con otros determinantes de largo plazo del tipo de cambio real (por ejemplo, la productividad relativa) que quedan en el término de error.
+
+\subsection{Robustez}
+
+El \cref{app:robustez} presenta especificaciones adicionales. El coeficiente del componente persistente es estable cuando la muestra termina en 2017, antes de la crisis cambiaria de 2018 ($\hat\beta_P = -1{,}40$). Cuando la muestra incluye la convertibilidad (1997--2025), la relación desaparece ($\hat\beta_P = 0{,}03$, con $R^2$ prácticamente nulo). Este resultado es consistente con el modelo, cuyo mecanismo requiere que los precios relativos se ajusten, lo que no ocurrió bajo un tipo de cambio fijo con precios rígidos. En diferencias de 8 trimestres, los coeficientes no son significativos: con el filtro HP el punto estimado es $-0{,}31$ y con la media móvil, $-1{,}04$, en ambos casos con errores estándar elevados. Finalmente, el test de \citet{engle_granger1987} sobre la regresión de $\ln ITCRM_t$ en $\ln tot_t$ da un estadístico de $-2{,}87$, por encima del valor crítico del 10\% de \citet{mackinnon2010} ($-3{,}09$). No podemos rechazar, por lo tanto, que la relación en niveles sea espuria.
+
+% =====================================================================
+\section{Conclusión}
+\label{sec:conclusion}
+
+En este trabajo contrastamos una predicción del modelo de transables y no transables: el tipo de cambio real responde al componente persistente de los términos del intercambio y no al transitorio. Con datos trimestrales de Argentina para 2003--2025, el signo de la predicción se cumple. Una mejora persistente del 10\% se asocia con una apreciación real de entre 12\% y 14\%, el componente transitorio no tiene un efecto robusto y la diferencia entre ambos coeficientes es significativa con los tres filtros que usamos. La pregunta tiene relevancia práctica para una economía exportadora de materias primas, porque la apreciación que acompaña a un auge de precios depende de cuánto se espera que dure.
+
+La respuesta es preliminar en tres dimensiones. La magnitud estimada duplica la que sugiere el modelo con parámetros razonables, y todavía no calibramos $1-\gamma$ con las ponderaciones del índice de precios al consumidor. La relación en niveles no supera el test de cointegración y es débil en diferencias, de modo que no podemos descartar que parte de la correlación sea espuria. Además, los tres filtros son aproximaciones estadísticas a una variable que el modelo define como una expectativa.
+
+Esta última limitación sugiere la principal línea de trabajo futuro. La curva de futuros de las materias primas que exporta Argentina, en particular la soja, contiene información directa sobre la persistencia esperada: si el mercado espera que una suba de precios se revierta, los contratos de largo plazo cotizan por debajo del contado. Construir una medida de $\rho$ a partir de esa curva permitiría reemplazar la descomposición estadística por una basada en expectativas. Una segunda extensión es incorporar la posición de inversión internacional neta, disponible desde 2006, como control de la deuda que el modelo deja en el término de error, y extender el modelo con producción y gasto público para evaluar si estos canales explican la brecha de magnitud.
+
+\bibliography{referencias}
+
+% =====================================================================
+\clearpage
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+\counterwithin{table}{section}
+
+\section{Derivación de la elasticidad}
+\label[appendix]{app:derivacion}
+
+\textbf{Problema del hogar.} El hogar maximiza \eqref{eq:utilidad}, con $c_t$ dado por \eqref{eq:agregador}, sujeto a
+\begin{equation}
+c^m_t + p^n_t c^n_t + d_t = \frac{d_{t+1}}{1+r} + tot_t\, y^x + p^n_t\, y^n
+\label{eq:restriccion}
+\end{equation}
+y a la condición de no-Ponzi. Con multiplicador $\beta^t\lambda_t$, las condiciones de primer orden son $U'(c_t)\gamma c_t/c^m_t = \lambda_t$, $U'(c_t)(1-\gamma)c_t/c^n_t = \lambda_t p^n_t$ y $\lambda_t = \beta(1+r)\lambda_{t+1}$. El cociente de las dos primeras da $p^n_t = \frac{1-\gamma}{\gamma}\,c^m_t/c^n_t$, que con $c^n_t=y^n$ es \eqref{eq:pn}.
+
+\textbf{Consumo de transables.} Con $\beta(1+r)=1$, $\lambda_t=\lambda$ es constante. Como
+\[
+\lambda = U'\big((c^m)^\gamma (y^n)^{1-\gamma}\big)\,\gamma\, (c^m)^{\gamma-1}(y^n)^{1-\gamma}
+\]
+es estrictamente decreciente en $c^m$, el consumo de transables también es constante. Usando $c^n_t = y^n$ en \eqref{eq:restriccion}, la restricción de recursos es $c^m + d_t = d_{t+1}/(1+r) + tot_t\,y^x$. Iterando hacia adelante y usando la condición de transversalidad,
+\[
+d_0 = \sum_{j=0}^{\infty}\frac{tot_j\,y^x - c^m}{(1+r)^j},
+\]
+y como $\sum_{j\ge0}(1+r)^{-j} = (1+r)/r$, se obtiene \eqref{eq:anualidad}.
+
+\textbf{Tipo de cambio real.} El costo mínimo de una unidad de consumo compuesto, en unidades del importable, es $p^c = \gamma^{-\gamma}(1-\gamma)^{-(1-\gamma)}(p^n)^{1-\gamma}$. Con la ley de un solo precio para el importable y el índice de precios externo normalizado a 1, $RER = 1/p^c$, de donde se obtiene \eqref{eq:rer}.
+
+\textbf{Demostración de la Proposición~\ref{prop:elasticidad}.} Reemplazando $tot_j = \overline{tot}(1+\varepsilon\rho^j)$ en \eqref{eq:anualidad} y usando $\sum_{j\ge0}\rho^j(1+r)^{-j} = (1+r)/(1+r-\rho)$,
+\[
+c^m = \overline{tot}\,y^x\left[1+\varepsilon\,\frac{r}{1+r-\rho}\right]-\frac{r}{1+r}\,d_0 .
+\]
+Sea $\bar c^m = \overline{tot}\,y^x - \frac{r}{1+r}d_0$ el consumo de transables sin shock. Como $\varepsilon = d\ln tot_0$ en $\varepsilon=0$, se obtiene $d\ln c^m/d\ln tot_0 = \kappa\, r/(1+r-\rho)$. Por \eqref{eq:pn}, $d\ln p^n = d\ln c^m$, y por \eqref{eq:rer}, $d\ln RER = -(1-\gamma)\,d\ln p^n$. Combinando ambas se obtiene \eqref{eq:elasticidad}. Los casos $\rho=0$ y $\rho=1$ dan $-(1-\gamma)\kappa\,r/(1+r)$ y $-(1-\gamma)\kappa$. \hfill$\square$
+
+\begin{table}[H]
+\centering
+\caption{Elasticidad del tipo de cambio real según la persistencia del shock.}
+\label{tab:elasticidad}
+\begin{tabular}{lcccccc}\toprule
+$\rho$ & 0 & 0{,}5 & 0{,}9 & 0{,}95 & 0{,}99 & 1\\ \midrule
+$\varepsilon_{RER,tot}(\rho)$ & $-0{,}005$ & $-0{,}010$ & $-0{,}046$ & $-0{,}083$ & $-0{,}25$ & $-0{,}50$\\ \bottomrule
+\end{tabular}
+
+\smallskip
+{\footnotesize \emph{Nota:} ecuación \eqref{eq:elasticidad} con $\gamma=0{,}5$, $r=1\%$ trimestral y $\kappa=1$.}
+\end{table}
+
+\section{Robustez}
+\label[appendix]{app:robustez}
+
+\begin{table}[H]
+\centering
+\begin{threeparttable}
+\caption{Especificaciones adicionales.}
+\label{tab:robustez}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{../output/tab_robustez.tex}
+\begin{tablenotes}\footnotesize
+\item \emph{Nota:} la variable explicada es el logaritmo del ITCRM. Columnas (1) y (2): muestra 2003--2025 con media móvil (MM) y HP unilateral, con la variable de cepo. Columnas (3) y (4): filtro HP con muestras 2003--2017 y 1997--2025. Columnas (5) y (6): todas las variables en diferencias de 8 trimestres, 2003--2025. Errores estándar de Newey-West con 8 rezagos entre paréntesis. $^{***}$, $^{**}$ y $^{*}$ indican significatividad al 1\%, 5\% y 10\%.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\textbf{Raíces unitarias y cointegración.} Con la muestra 2003--2025, el test de Dickey-Fuller aumentado (con constante y rezagos elegidos por el criterio de Schwarz) no rechaza la raíz unitaria en $\ln ITCRM_t$ ($t=-1{,}78$) ni en $\ln tot_t$ ($t=-2{,}55$), frente a un valor crítico del 5\% de $-2{,}89$. El test de \citet{engle_granger1987} sobre los residuos de la regresión de $\ln ITCRM_t$ en $\ln tot_t$ da $t = -2{,}87$, y sobre los de la regresión en el componente persistente del filtro HP, $t=-2{,}21$. Los valores críticos de \citet{mackinnon2010} para dos variables y 92 observaciones son $-4{,}02$, $-3{,}40$ y $-3{,}09$ al 1\%, 5\% y 10\%, de modo que en ningún caso rechazamos la hipótesis de no cointegración.
+
+\begin{table}[H]
+\centering
+\caption{Estadísticas descriptivas, 2003--2025.}
+\label{tab:descriptivas}
+\small
+\input{../output/tab_descriptivas.tex}
+
+\smallskip
+{\footnotesize \emph{Nota:} 92 observaciones trimestrales. $\tau_t$ y $x_t$ son los componentes persistente y transitorio de $\ln tot_t$ según cada filtro.}
+\end{table}
+
+\section{Datos y replicación}
+\label[appendix]{app:datos}
+
+El código y los datos están en \repo. El script \texttt{R/01\_datos.R} descarga las dos series de la API de Series de Tiempo de Argentina con los identificadores del \cref{sec:datos}; el ITCRM se pide promediado por trimestre con los parámetros \texttt{collapse=quarter} y \texttt{collapse\_aggregation=avg}. El script \texttt{R/02\_baseline.R} construye los componentes, estima las regresiones principales y genera las figuras, y \texttt{R/03\_robustez.R} estima el filtro HP unilateral, los tests de raíz unitaria y cointegración, y exporta las tablas. Todo se ejecuta con R 4.5 y los paquetes \texttt{sandwich}, \texttt{lmtest}, \texttt{ggplot2} y \texttt{dplyr}. El filtro HP se implementa directamente como la solución de $(I+\lambda D'D)\tau = \ln tot$, donde $D$ es la matriz de segundas diferencias.
+
+\end{document}

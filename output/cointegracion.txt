@@ -1,0 +1,7 @@
+Muestra 2003T1-2025T4. ADF con constante, rezagos por BIC (máx. 8).
+ADF ln ITCRM:            t =  -1.78 (rezagos 0)
+ADF ln ToT:              t =  -2.55 (rezagos 2)
+EG residuo lrer ~ ltot:  t =  -2.87 (rezagos 0)
+EG residuo lrer ~ perm:  t =  -2.21 (rezagos 0)
+Valores críticos MacKinnon (2010), n = 92 : 1% -4.02  5% -3.4  10% -3.09
+Valores críticos ADF sin tendencia (aprox.): 5% -2.89, 10% -2.58.
